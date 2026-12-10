@@ -1,0 +1,489 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>GBM, OU and Inequalities</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500;600;700;800&family=Source+Serif+4:ital,opsz,wght@0,8..60,400;0,8..60,500;0,8..60,600;1,8..60,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+
+<div class="crop-marks" aria-hidden="true"></div>
+
+<div class="sheet">
+
+<header>
+  <div class="titleblock">
+    <div class="tb-cell"><span class="tb-label">doc</span><span class="tb-value">HW10 · GBM · OU · LIMITS · INEQUALITIES</span></div>
+    <div class="tb-cell"><span class="tb-label">author</span><span class="tb-value">A. Kais</span></div>
+    <div class="tb-cell"><span class="tb-label">id</span><span class="tb-value">1843634</span></div>
+    <div class="tb-cell"><span class="tb-label">course</span><span class="tb-value">Statistics</span></div>
+  </div>
+  <h1>Brownian processes, the Poisson limit of the multinomial, and Markov's and Chebyshev's inequalities</h1>
+  <p class="subtitle">
+    The first part turns the process simulation of HW9 into Brownian motion, and uses it to build Geometric Brownian
+    Motion and the mean-reverting Ornstein&ndash;Uhlenbeck process, driven by the same noise so that their trajectories
+    can be compared directly. The second part proves that the multinomial distribution with probabilities
+    &lambda;<sub>i</sub>/n tends to independent Poisson laws, and measures how fast. The third part proves Markov's and
+    Chebyshev's inequalities for discrete, continuous and general distributions, and compares them with exact tails.
+  </p>
+</header>
+
+<main>
+
+  <p class="ex-label">Part 1 &middot; Geometric Brownian Motion and Ornstein&ndash;Uhlenbeck</p>
+
+  <!-- ============================================================ 01 -->
+  <section class="card">
+    <h2><span class="num">01</span>From the HW9 simulation to Brownian motion</h2>
+    <p>
+      The simulation of HW9 built a process step by step on a time grid, adding independent increments: in the slot
+      construction, each slot of width &Delta; added 1 with probability &lambda;&Delta; and 0 otherwise. Brownian motion
+      W(t) is obtained the same way, with increments of mean 0 and variance &Delta;:
+    </p>
+    <div class="formula">W(t<sub>k</sub>) = &radic;&Delta; (&xi;<sub>1</sub> + &hellip; + &xi;<sub>k</sub>),     t<sub>k</sub> = k&Delta;,     &xi;<sub>j</sub> independent, E &xi; = 0, Var &xi; = 1</div>
+    <p>
+      Brownian motion is the process with W(0) = 0, independent increments, W(t) &minus; W(s) ~ N(0, t &minus; s), and
+      continuous paths. The page offers three sources for &xi;:
+    </p>
+    <ul>
+      <li><strong>Gaussian</strong>: &xi; ~ N(0, 1). The values on the grid then have exactly the law of Brownian motion.</li>
+      <li>
+        <strong>Compensated Poisson process (HW9)</strong>: &xi; = (N(&Delta;) &minus; &lambda;&Delta;)/&radic;(&lambda;&Delta;),
+        where N is the Poisson process of HW9 with rate &lambda; = 400. Then &radic;&Delta; &Sigma;&xi;<sub>j</sub> =
+        (N(t) &minus; &lambda;t)/&radic;&lambda;, which has independent increments, mean 0 and variance t. As
+        &lambda; &rarr; &infin; its increments become normal, by the CLT applied to the Poisson law (HW7). Here
+        &lambda;&Delta; = 4 arrivals per step on average, so a single step is clearly not normal, but sums over many
+        steps are close to normal.
+      </li>
+      <li>
+        <strong>Random walk</strong>: &xi; = &plusmn;1 with probability 1/2 each. By Donsker's theorem, the rescaled
+        walk converges in distribution to Brownian motion as &Delta; &rarr; 0.
+      </li>
+    </ul>
+    <div class="controls">
+      <div class="seg" id="noise">
+        <button data-v="gauss" class="on">Gaussian increments</button>
+        <button data-v="poisson">compensated Poisson (HW9)</button>
+        <button data-v="walk">random walk ±1</button>
+      </div>
+      <label class="inline-num">seed <input type="number" id="seed" value="10" min="0"></label>
+      <button id="newSeed">new seed</button>
+      <span class="status" id="sdeStatus"></span>
+    </div>
+    <div class="chart" id="bmChart"></div>
+    <div class="legend" id="bmLegend"></div>
+    <p class="hint">
+      Time from 0 to 5 in 500 steps (&Delta; = 0.01), 2000 paths. Every process below is driven by these same
+      increments &xi;<sub>j</sub>.
+    </p>
+  </section>
+
+  <!-- ============================================================ 02 -->
+  <section class="card">
+    <h2><span class="num">02</span>Geometric Brownian Motion</h2>
+    <p>
+      GBM is the standard model for a price that changes by random <em>percentages</em>. The relative change in a
+      short time has mean &mu;dt and standard deviation &sigma;&radic;dt:
+    </p>
+    <div class="formula">dS = &mu; S dt + &sigma; S dW,     S(0) = S<sub>0</sub> &gt; 0</div>
+    <div class="proof">
+      <p>
+        <strong>Solution.</strong> Apply Itô's formula to f(S) = ln S, with f&prime;(S) = 1/S and f&Prime;(S) = &minus;1/S².
+        Since (dS)² = &sigma;²S² dt,
+      </p>
+      <div class="formula">d ln S = dS/S &minus; (1/2)(dS)²/S² = (&mu; &minus; &sigma;²/2) dt + &sigma; dW
+S(t) = S<sub>0</sub> exp( (&mu; &minus; &sigma;²/2) t + &sigma; W(t) )</div>
+      <p>
+        The term &minus;&sigma;²/2 has no counterpart in ordinary calculus. It appears because dW is of order
+        &radic;dt, so the second-order term of the Taylor expansion does not vanish. So ln S(t) ~ N(ln S<sub>0</sub> +
+        (&mu; &minus; &sigma;²/2)t, &sigma;²t) and S(t) is lognormal. Since E e<sup>&sigma;W(t)</sup> =
+        e<sup>&sigma;²t/2</sup>,
+      </p>
+      <div class="formula">E S(t) = S<sub>0</sub> e<sup>&mu;t</sup>     Var S(t) = S<sub>0</sub>² e<sup>2&mu;t</sup> (e<sup>&sigma;²t</sup> &minus; 1)     median = S<sub>0</sub> e<sup>(&mu; &minus; &sigma;²/2)t</sup>     P(S(t) &gt; S<sub>0</sub>) = &Phi;((&mu; &minus; &sigma;²/2)&radic;t / &sigma;)</div>
+      <p>&#9633;</p>
+    </div>
+    <p>
+      <strong>Simulation.</strong> The solution gives an exact recursion on the grid:
+      S<sub>k+1</sub> = S<sub>k</sub> exp((&mu; &minus; &sigma;²/2)&Delta; + &sigma;&radic;&Delta; &xi;<sub>k+1</sub>).
+      This is the HW9 loop with a multiplicative step instead of an additive one. The page also runs the Euler scheme
+      S<sub>k+1</sub> = S<sub>k</sub>(1 + &mu;&Delta; + &sigma;&radic;&Delta; &xi;<sub>k+1</sub>) on the same noise; the
+      last line of the table in section 04 shows how far apart the two end up.
+    </p>
+    <div class="controls">
+      <label><span>drift &mu; = <output id="muOut"></output></span><input type="range" id="mu" min="-0.1" max="0.3" step="0.01" value="0.08"></label>
+      <label><span>volatility &sigma; = <output id="sigmaOut"></output></span><input type="range" id="sigma" min="0.05" max="0.8" step="0.01" value="0.3"></label>
+    </div>
+    <div class="chart" id="gbmChart"></div>
+    <div class="legend" id="gbmLegend"></div>
+    <p>
+      <strong>Mean and median separate.</strong> With S<sub>0</sub> = 100, &mu; = 0.08 and &sigma; = 0.3, at t = 5 the
+      mean is 149.2, the median 119.1, and the central 90% range goes from 39.5 to 359.1. The mean is pulled up by a few
+      very large values. With &mu; = 0.03 and &sigma; = 0.4 (try the sliders), &mu; &minus; &sigma;²/2 = &minus;0.05 is
+      negative. The mean still grows (116.2 at t = 5, 448 at t = 50), but the median falls (77.9 at t = 5, 8.2 at
+      t = 50), and 61% of the paths are below the start at t = 5. Since W(t)/t &rarr; 0 almost surely (strong law of
+      large numbers), ln S(t)/t &rarr; &mu; &minus; &sigma;²/2. So when &mu; &lt; &sigma;²/2 almost every path tends to
+      0, while E S(t) &rarr; &infin; if &mu; &gt; 0. As in HW7, convergence of single paths and convergence of
+      expected values are different things.
+    </p>
+  </section>
+
+  <!-- ============================================================ 03 -->
+  <section class="card">
+    <h2><span class="num">03</span>The Ornstein&ndash;Uhlenbeck (mean-reverting) process</h2>
+    <p>
+      In the OU process the drift pulls the value back towards a level m, with a strength proportional to the
+      distance. The noise is additive, not proportional to X:
+    </p>
+    <div class="formula">dX = &theta; (m &minus; X) dt + s dW,     &theta; &gt; 0</div>
+    <div class="proof">
+      <p>
+        <strong>Solution.</strong> d(e<sup>&theta;t</sup>(X &minus; m)) = e<sup>&theta;t</sup>(dX + &theta;(X &minus; m)dt)
+        = s e<sup>&theta;t</sup> dW. Here Itô's formula has no extra term, since the function is linear in X. Integrating
+        from 0 to t,
+      </p>
+      <div class="formula">X(t) = m + (X<sub>0</sub> &minus; m) e<sup>&minus;&theta;t</sup> + s &int;<sub>0</sub><sup>t</sup> e<sup>&minus;&theta;(t&minus;u)</sup> dW(u)</div>
+      <p>
+        The stochastic integral of a deterministic function is normal with mean 0, and by Itô's isometry its variance
+        is s²&int;<sub>0</sub><sup>t</sup>e<sup>&minus;2&theta;(t&minus;u)</sup>du. Therefore
+      </p>
+      <div class="formula">E X(t) = m + (X<sub>0</sub> &minus; m) e<sup>&minus;&theta;t</sup>     Var X(t) = s² (1 &minus; e<sup>&minus;2&theta;t</sup>) / (2&theta;)  &rarr;  s²/(2&theta;)
+stationary law N(m, s²/(2&theta;)),     Corr(X(t), X(t + h)) = e<sup>&minus;&theta;h</sup> in the stationary regime</div>
+      <p>&#9633;</p>
+    </div>
+    <p>
+      <strong>Simulation.</strong> The same formula, from t<sub>k</sub> to t<sub>k+1</sub>, gives an exact recursion:
+      X<sub>k+1</sub> = m + (X<sub>k</sub> &minus; m)e<sup>&minus;&theta;&Delta;</sup> + s&radic;((1 &minus;
+      e<sup>&minus;2&theta;&Delta;</sup>)/(2&theta;)) &xi;<sub>k+1</sub>. This is the AR(1) process of HW7, with
+      coefficient &rho; = e<sup>&minus;&theta;&Delta;</sup>. The Euler scheme X<sub>k+1</sub> = X<sub>k</sub> +
+      &theta;(m &minus; X<sub>k</sub>)&Delta; + s&radic;&Delta; &xi;<sub>k+1</sub> is also an AR(1), but with coefficient
+      1 &minus; &theta;&Delta; and stationary variance s²/(&theta;(2 &minus; &theta;&Delta;)), slightly larger than
+      s²/(2&theta;).
+    </p>
+    <div class="controls">
+      <label><span>speed of reversion &theta; = <output id="thetaOut"></output></span><input type="range" id="theta" min="0.1" max="5" step="0.1" value="1.5"></label>
+      <label><span>long-run level m = <output id="ouMOut"></output></span><input type="range" id="ouM" min="60" max="160" step="5" value="120"></label>
+      <label><span>noise s = <output id="ouSOut"></output></span><input type="range" id="ouS" min="5" max="60" step="5" value="30"></label>
+    </div>
+    <div class="chart" id="ouChart"></div>
+    <div class="legend" id="ouLegend"></div>
+    <p>
+      The process starts at X<sub>0</sub> = 100, like the GBM. The mean moves to m with half-life ln 2/&theta; (0.46 for
+      &theta; = 1.5), and the standard deviation settles at s/&radic;(2&theta;) (17.3 for s = 30). Then the band stops
+      widening. The noise s = 30 is the GBM's &sigma;S<sub>0</sub> = 0.3 &middot; 100, so at the start both processes
+      receive shocks of the same size.
+    </p>
+  </section>
+
+  <!-- ============================================================ 04 -->
+  <section class="card">
+    <h2><span class="num">04</span>Comparing the trajectories</h2>
+    <p>
+      Both processes are driven by the same increments &xi;. In the chart below, each line style marks one noise
+      sequence, used once for the GBM and once for the OU process. The two processes react to the same shocks in
+      different ways.
+    </p>
+    <div class="chart" id="cmpChart"></div>
+    <div class="legend" id="cmpLegend"></div>
+    <div class="chart" id="sdChart"></div>
+    <div class="legend" id="sdLegend"></div>
+    <div id="sdeTable"></div>
+    <div class="table-wrap"><table class="defs">
+      <thead><tr><th></th><th>Geometric Brownian Motion</th><th>Ornstein&ndash;Uhlenbeck</th></tr></thead>
+      <tbody>
+        <tr><td>noise</td><td>multiplicative, &sigma;S dW: shocks are percentages</td><td>additive, s dW: shocks of fixed size</td></tr>
+        <tr><td>drift</td><td>&mu;S: proportional to the level, pushes away from 0</td><td>&theta;(m &minus; X): pulls back to m</td></tr>
+        <tr><td>law at time t</td><td>lognormal, skewed to the right, always positive</td><td>normal, symmetric; can become negative</td></tr>
+        <tr><td>variance</td><td>grows exponentially, without limit</td><td>increases to the finite limit s²/(2&theta;)</td></tr>
+        <tr><td>stationary?</td><td>no: neither S nor ln S has a limiting law</td><td>yes: N(m, s²/(2&theta;)) is invariant</td></tr>
+        <tr><td>memory</td><td>log-returns over disjoint intervals are independent: the effect of a shock is permanent</td><td>the effect of a shock decays like e<sup>&minus;&theta;h</sup></td></tr>
+        <tr><td>long-run path</td><td>ln S(t)/t &rarr; &mu; &minus; &sigma;²/2 almost surely</td><td>keeps oscillating around m; the time average tends to m (ergodic)</td></tr>
+        <tr><td>typical use</td><td>stock prices (Black&ndash;Scholes model)</td><td>interest rates (Vasicek model), mean-reverting spreads, velocity of a particle with friction</td></tr>
+      </tbody>
+    </table></div>
+    <p>
+      For Gaussian noise the table checks the exact laws at t = 5 with a Kolmogorov&ndash;Smirnov test. With the other
+      two noises, the "exact" schemes use non-Gaussian increments, so the laws hold only approximately: 500 small
+      steps add up to an almost normal total, but a test with 2000 paths can sometimes detect the difference. The
+      Euler schemes have discretisation errors of order &Delta;. For the OU process, the Euler error is the
+      difference between the stationary variances above.
+    </p>
+  </section>
+
+  <p class="ex-label">Part 2 &middot; The Poisson limit of the multinomial distribution</p>
+
+  <!-- ============================================================ 05 -->
+  <section class="card">
+    <h2><span class="num">05</span>Multinomial(<span class="lc">n; &lambda;<sub>1</sub>/n, &hellip;, &lambda;<sub>k</sub>/n</span>) &rarr; independent Poisson(<span class="lc">&lambda;<sub>i</sub></span>)</h2>
+    <p>
+      <strong>Setting.</strong> Perform n independent trials. In each trial, an event of type i happens with
+      probability p<sub>i</sub> = &lambda;<sub>i</sub>/n (i = 1, &hellip;, k), and no event happens with probability
+      1 &minus; &Lambda;/n, where &Lambda; = &lambda;<sub>1</sub> + &hellip; + &lambda;<sub>k</sub> &lt; n. This is the
+      slot construction of HW9 with k types of arrivals: n slots in [0, 1], each containing at most one event. The
+      vector X = (X<sub>1</sub>, &hellip;, X<sub>k</sub>) of counts has the multinomial law. With s = x<sub>1</sub> +
+      &hellip; + x<sub>k</sub> &le; n,
+    </p>
+    <div class="formula">P(X = x) = n! / (x<sub>1</sub>! &middot;&middot;&middot; x<sub>k</sub>! (n &minus; s)!) &middot; &prod; (&lambda;<sub>i</sub>/n)<sup>x<sub>i</sub></sup> &middot; (1 &minus; &Lambda;/n)<sup>n&minus;s</sup></div>
+    <p>
+      <strong>Theorem.</strong> With &lambda;<sub>1</sub>, &hellip;, &lambda;<sub>k</sub> fixed and n &rarr; &infin;,
+      X converges in distribution to a vector of <em>independent</em> Poisson(&lambda;<sub>i</sub>) variables. For k = 1,
+      this is the Poisson limit of the binomial law.
+    </p>
+    <h3>Proof 1: the probability function</h3>
+    <div class="proof">
+      <p>Fix x and regroup the factors:</p>
+      <div class="formula">P(X = x) = [ n(n&minus;1)&middot;&middot;&middot;(n&minus;s+1) / n<sup>s</sup> ] &middot; &prod;<sub>i</sub> &lambda;<sub>i</sub><sup>x<sub>i</sub></sup>/x<sub>i</sub>! &middot; (1 &minus; &Lambda;/n)<sup>n</sup> &middot; (1 &minus; &Lambda;/n)<sup>&minus;s</sup>
+         &rarr; 1 &middot; &prod;<sub>i</sub> &lambda;<sub>i</sub><sup>x<sub>i</sub></sup>/x<sub>i</sub>! &middot; e<sup>&minus;&Lambda;</sup> &middot; 1 = &prod;<sub>i</sub> e<sup>&minus;&lambda;<sub>i</sub></sup> &lambda;<sub>i</sub><sup>x<sub>i</sub></sup>/x<sub>i</sub>!</div>
+      <p>
+        The bracket is a product of s factors (1 &minus; j/n), each tending to 1, and s is fixed. Also
+        (1 &minus; &Lambda;/n)<sup>n</sup> &rarr; e<sup>&minus;&Lambda;</sup> = &prod;e<sup>&minus;&lambda;<sub>i</sub></sup>.
+        The limit is the product of the Poisson probabilities, so the components are independent in the limit. On a
+        countable set, pointwise convergence of probability functions to a probability function implies convergence
+        in total variation (Scheffé's lemma), and therefore in distribution. &#9633;
+      </p>
+    </div>
+    <h3>Proof 2: the probability generating function</h3>
+    <div class="proof">
+      <p>
+        One trial contributes z<sub>i</sub> if it produces an event of type i and 1 if it produces no event. So it
+        contributes on average 1 &minus; &Lambda;/n + &Sigma;&lambda;<sub>i</sub>z<sub>i</sub>/n. The trials are
+        independent, so
+      </p>
+      <div class="formula">E[ z<sub>1</sub><sup>X<sub>1</sub></sup> &middot;&middot;&middot; z<sub>k</sub><sup>X<sub>k</sub></sup> ] = ( 1 + &Sigma;<sub>i</sub> &lambda;<sub>i</sub>(z<sub>i</sub> &minus; 1)/n )<sup>n</sup>  &rarr;  exp( &Sigma;<sub>i</sub> &lambda;<sub>i</sub>(z<sub>i</sub> &minus; 1) ) = &prod;<sub>i</sub> e<sup>&lambda;<sub>i</sub>(z<sub>i</sub> &minus; 1)</sup></div>
+      <p>
+        The limit is the product of the generating functions of Poisson(&lambda;<sub>i</sub>) variables, and a product
+        of generating functions corresponds to independent components. The continuity theorem for generating functions
+        gives convergence in distribution. &#9633;
+      </p>
+    </div>
+    <h3>Moments</h3>
+    <p>
+      For the multinomial law, Var X<sub>i</sub> = np<sub>i</sub>(1 &minus; p<sub>i</sub>) = &lambda;<sub>i</sub>(1 &minus;
+      &lambda;<sub>i</sub>/n) &rarr; &lambda;<sub>i</sub>, the Poisson variance, and Cov(X<sub>i</sub>, X<sub>j</sub>) =
+      &minus;np<sub>i</sub>p<sub>j</sub> = &minus;&lambda;<sub>i</sub>&lambda;<sub>j</sub>/n &rarr; 0. For a fixed n the
+      counts are negatively correlated, since a trial used by one type cannot be used by another. The dependence
+      disappears in the limit because each type uses only a vanishing fraction of the trials. Zero correlation alone
+      would not prove independence (HW8); the two proofs above do.
+    </p>
+    <h3>How fast: a reduction to one dimension, and Le Cam's bound</h3>
+    <div class="proof">
+      <p>
+        <strong>The distance does not depend on k.</strong> In the formula above, the ratio between the multinomial
+        probability and the Poisson product depends on x only through the total s:
+      </p>
+      <div class="formula">P(X = x) / &prod; Poi<sub>&lambda;<sub>i</sub></sub>(x<sub>i</sub>) = [ n!/((n &minus; s)! n<sup>s</sup>) ] (1 &minus; &Lambda;/n)<sup>n&minus;s</sup> e<sup>&Lambda;</sup> = Bin<sub>n,&Lambda;/n</sub>(s) / Poi<sub>&Lambda;</sub>(s)</div>
+      <p>
+        The second equality is the same calculation for k = 1. Summing |P(X = x) &minus; &prod;Poi(x<sub>i</sub>)| over
+        the points with the same total s gives |Bin(s) &minus; Poi(s)|, because the Poisson product, summed over
+        those points, is Poi<sub>&Lambda;</sub>(s). Hence the total variation distance between the multinomial law and
+        the Poisson product equals d<sub>TV</sub>(Binomial(n, &Lambda;/n), Poisson(&Lambda;)), whatever the number of
+        types k. Behind this is a fact about both laws: given the total S = s, the types split as Multinomial(s;
+        &lambda;<sub>i</sub>/&Lambda;).
+      </p>
+      <p>
+        <strong>Le Cam's bound: d<sub>TV</sub> &le; &Lambda;²/n.</strong> Write the binomial as a sum of n independent
+        Bernoulli(p) variables B<sub>j</sub>, with p = &Lambda;/n, and pair each one with a Poisson(p) variable
+        Z<sub>j</sub> on the same uniform draw U<sub>j</sub>. Let B<sub>j</sub> = 1{U<sub>j</sub> &gt; 1 &minus; p}, and
+        let Z<sub>j</sub> = 0 when U<sub>j</sub> &le; e<sup>&minus;p</sup>, and the inverse-CDF value otherwise. They
+        differ only when U<sub>j</sub> falls between 1 &minus; p and e<sup>&minus;p</sup>, or when Z<sub>j</sub> &ge; 2,
+        so
+      </p>
+      <div class="formula">P(B<sub>j</sub> &ne; Z<sub>j</sub>) = (e<sup>&minus;p</sup> &minus; (1 &minus; p)) + (1 &minus; e<sup>&minus;p</sup> &minus; p e<sup>&minus;p</sup>) = p(1 &minus; e<sup>&minus;p</sup>) &le; p²</div>
+      <p>
+        The sum of the Z<sub>j</sub> is Poisson(np) = Poisson(&Lambda;). For any set A, |P(&Sigma;B &isin; A) &minus;
+        P(&Sigma;Z &isin; A)| &le; P(&Sigma;B &ne; &Sigma;Z) &le; &Sigma;<sub>j</sub> P(B<sub>j</sub> &ne; Z<sub>j</sub>),
+        so d<sub>TV</sub> &le; np² = &Lambda;²/n. &#9633;
+      </p>
+    </div>
+    <div class="controls">
+      <label><span>&lambda;<sub>1</sub> = <output id="lam1Out"></output></span><input type="range" id="lam1" min="0.5" max="5" step="0.5" value="2"></label>
+      <label><span>&lambda;<sub>2</sub> = <output id="lam2Out"></output></span><input type="range" id="lam2" min="0.5" max="5" step="0.5" value="5"></label>
+      <div class="seg" id="nSel">
+        <button data-v="20">n = 20</button>
+        <button data-v="50" class="on">50</button>
+        <button data-v="100">100</button>
+        <button data-v="1000">1000</button>
+        <button data-v="10000">10⁴</button>
+      </div>
+    </div>
+    <div class="two-col">
+      <div><div class="chart-title">marginal of <span class="lc">X₁</span> against Poisson(<span class="lc">λ₁</span>)</div><div class="chart" id="multChart"></div><div class="legend" id="multLegend"></div></div>
+      <div><div class="chart-title">distance from the Poisson product</div><div class="chart" id="tvChart"></div><div class="legend" id="tvLegend"></div></div>
+    </div>
+    <div id="tvTable"></div>
+    <div class="data-block mono small" id="multSim"></div>
+    <p>
+      The exact distance decreases like 1/n: in the log-log chart it is a line parallel to the bound, and n &middot;
+      d<sub>TV</sub> settles near a constant (about 1.70 for &Lambda; = 7). Le Cam's bound has the right order, 1/n, but
+      it is about 30 times too large here, and it says nothing useful while &Lambda;²/n &gt; 1. The draws are simulated
+      with conditional binomials: X<sub>1</sub> ~ Binomial(n, p<sub>1</sub>), then X<sub>2</sub> given X<sub>1</sub> ~
+      Binomial(n &minus; X<sub>1</sub>, p<sub>2</sub>/(1 &minus; p<sub>1</sub>)).
+    </p>
+  </section>
+
+  <p class="ex-label">Part 3 &middot; Markov's and Chebyshev's inequalities</p>
+
+  <!-- ============================================================ 06 -->
+  <section class="card">
+    <h2><span class="num">06</span>Markov's inequality</h2>
+    <p>
+      <strong>Theorem.</strong> If X &ge; 0 and a &gt; 0, then
+    </p>
+    <div class="formula"><strong>P(X &ge; a) &le; E[X] / a</strong></div>
+    <p>It is useful only when E[X] &lt; &infin; and a &gt; E[X]; otherwise the right side is at least 1.</p>
+    <h3>Proof for a discrete distribution</h3>
+    <div class="proof">
+      <p>Let X take the values x &ge; 0 with probabilities p(x). Drop the terms with x &lt; a, then replace x by the smaller number a:</p>
+      <div class="formula">E[X] = &Sigma;<sub>x</sub> x p(x)  &ge;  &Sigma;<sub>x &ge; a</sub> x p(x)  &ge;  &Sigma;<sub>x &ge; a</sub> a p(x) = a P(X &ge; a)     &#9633;</div>
+    </div>
+    <h3>Proof for a continuous distribution</h3>
+    <div class="proof">
+      <p>With a density f, f(x) = 0 for x &lt; 0, the sums become integrals and the same two steps apply:</p>
+      <div class="formula">E[X] = &int;<sub>0</sub><sup>&infin;</sup> x f(x) dx  &ge;  &int;<sub>a</sub><sup>&infin;</sup> x f(x) dx  &ge;  a &int;<sub>a</sub><sup>&infin;</sup> f(x) dx = a P(X &ge; a)     &#9633;</div>
+    </div>
+    <h3>Proof for any distribution</h3>
+    <div class="proof">
+      <p>
+        For every outcome &omega;, a&middot;1{X(&omega;) &ge; a} &le; X(&omega;): if X &ge; a, the left side is a &le; X;
+        otherwise it is 0 &le; X. Taking expected values preserves the inequality, and E[1<sub>A</sub>] = P(A), so
+        a P(X &ge; a) &le; E[X]. &#9633;
+      </p>
+      <p>
+        This version needs neither a probability function nor a density, so it also covers mixed distributions. The
+        two proofs above are this one written out for sums and for integrals. In the language of HW5, it compares a
+        simple function, which takes the value a on {X &ge; a} and 0 elsewhere, with X: the Lebesgue integral of
+        the simple function cannot exceed that of X.
+      </p>
+    </div>
+    <p>
+      <strong>When is it an equality?</strong> Equality means E[X &minus; a&middot;1{X &ge; a}] = 0. The variable inside
+      is never negative, so it must be 0 with probability 1, and then X &isin; {0, a}. So the bound is attained, for a
+      given a, by the two-point law X = a with probability E[X]/a, and X = 0 otherwise. No better bound can be stated
+      using only E[X].
+    </p>
+    <p>
+      <strong>Generalisation.</strong> If &phi; is non-negative and non-decreasing with &phi;(a) &gt; 0, then
+      {X &ge; a} &sube; {&phi;(X) &ge; &phi;(a)}, so P(X &ge; a) &le; E[&phi;(X)]/&phi;(a), and X need not be
+      non-negative. With &phi;(x) = x² this gives Chebyshev. With &phi;(x) = e<sup>tx</sup> and the best t &gt; 0 it
+      gives the <strong>Chernoff bound</strong>, P(X &ge; a) &le; min<sub>t&gt;0</sub> e<sup>&minus;ta</sup> E e<sup>tX</sup>.
+      For Poisson(&lambda;), E e<sup>tX</sup> = e<sup>&lambda;(e<sup>t</sup> &minus; 1)</sup>, the best t is ln(a/&lambda;),
+      and for a &gt; &lambda; the bound is e<sup>&minus;&lambda;</sup>(e&lambda;/a)<sup>a</sup>. For Poisson(4) and a =
+      10: exact 0.0081, Chernoff 0.042, Cantelli 0.10, Markov 0.40.
+    </p>
+  </section>
+
+  <!-- ============================================================ 07 -->
+  <section class="card">
+    <h2><span class="num">07</span>Chebyshev's inequality</h2>
+    <p><strong>Theorem.</strong> If X has mean &mu; and finite variance &sigma;² &gt; 0, then for every k &gt; 0</p>
+    <div class="formula"><strong>P( |X &minus; &mu;| &ge; k&sigma; ) &le; 1/k²</strong>          equivalently   P( |X &minus; &mu;| &ge; &epsilon; ) &le; &sigma;²/&epsilon;²</div>
+    <div class="proof">
+      <p>
+        <strong>From Markov.</strong> Y = (X &minus; &mu;)² is non-negative with E[Y] = &sigma;². Since both sides are
+        non-negative, |X &minus; &mu;| &ge; k&sigma; if and only if Y &ge; k²&sigma;², so by Markov
+        P(|X &minus; &mu;| &ge; k&sigma;) = P(Y &ge; k²&sigma;²) &le; &sigma;²/(k²&sigma;²) = 1/k². &#9633;
+      </p>
+      <p><strong>Directly, for a density f.</strong> Keep only the region far from the mean, where (x &minus; &mu;)² &ge; k²&sigma;²:</p>
+      <div class="formula">&sigma;² = &int; (x &minus; &mu;)² f(x) dx  &ge;  &int;<sub>|x&minus;&mu;| &ge; k&sigma;</sub> (x &minus; &mu;)² f(x) dx  &ge;  k²&sigma;² P(|X &minus; &mu;| &ge; k&sigma;)     &#9633;</div>
+      <p>The discrete proof is the same with sums, and the general one uses k²&sigma;²&middot;1{|X &minus; &mu;| &ge; k&sigma;} &le; (X &minus; &mu;)².</p>
+    </div>
+    <ul>
+      <li>
+        <strong>It holds for every distribution with finite variance</strong>: at least 75% of the probability is within
+        2&sigma; of the mean, and at least 88.9% within 3&sigma;. For k &le; 1 it says nothing.
+      </li>
+      <li>
+        <strong>It is sharp.</strong> For a given k &gt; 1, the three-point law X = &mu; &plusmn; k&sigma; with probability
+        1/(2k²) each and X = &mu; otherwise has mean &mu; and variance 2 &middot; k²&sigma;²/(2k²) = &sigma;², and its
+        tail is exactly 1/k². This is the dot in the chart below. Equality requires X to take only the values &mu; and
+        &mu; &plusmn; k&sigma;, by the same argument as for Markov.
+      </li>
+      <li>
+        <strong>One-sided version (Cantelli).</strong> P(X &minus; &mu; &ge; k&sigma;) &le; 1/(1 + k²). For any u &ge; 0,
+        X &minus; &mu; &ge; t implies (X &minus; &mu; + u)² &ge; (t + u)². By Markov, P &le; (&sigma;² + u²)/(t + u)².
+        The minimum, at u = &sigma;²/t, is &sigma;²/(&sigma;² + t²), which is 1/(1 + k²) for t = k&sigma;.
+      </li>
+      <li>
+        <strong>It gives the weak law of large numbers</strong> (HW7). For the sample mean of n independent variables,
+        Var <span class="bar">X</span><sub>n</sub> = &sigma;²/n, because variances add (HW8), so P(|<span class="bar">X</span><sub>n</sub> &minus; &mu;| &ge;
+        &epsilon;) &le; &sigma;²/(n&epsilon;²) &rarr; 0.
+      </li>
+    </ul>
+  </section>
+
+  <!-- ============================================================ 08 -->
+  <section class="card">
+    <h2><span class="num">08</span>The bounds against exact tails</h2>
+    <p>
+      The inequalities use only the mean, or the mean and the variance, so they must hold for the worst possible
+      distribution. For a specific law they can be very loose, and the charts show by how much.
+    </p>
+    <div class="controls">
+      <div class="seg" id="lawSel">
+        <button data-v="exp" class="on">exponential</button>
+        <button data-v="unif">uniform</button>
+        <button data-v="pois">Poisson(4)</button>
+        <button data-v="lognorm">lognormal</button>
+        <button data-v="normal">normal</button>
+      </div>
+    </div>
+    <p class="hint" id="lawInfo"></p>
+    <div class="two-col">
+      <div><div class="chart-title">Markov: <span class="lc">P(X ≥ a)</span></div><div class="chart" id="markovChart"></div><div class="legend" id="markovLegend"></div></div>
+      <div><div class="chart-title">Chebyshev: <span class="lc">P(|X − μ| ≥ kσ)</span>, log scale</div><div class="chart" id="chebChart"></div><div class="legend" id="chebLegend"></div></div>
+    </div>
+    <div id="boundTable"></div>
+    <ul>
+      <li>For the normal law, the exact tails at k = 2 and 3 are 0.046 and 0.0027, while Chebyshev gives 0.25 and 0.11: 5 and 41 times larger. When the law is known to be normal, its exact tails should be used.</li>
+      <li>The lognormal law (the law of S(t)/S<sub>0</sub> for a GBM with (&mu; &minus; &sigma;²/2)t = 0 and &sigma;&radic;t = 1) has a heavy right tail. Beyond k &asymp; 2.13 its two-sided tail is larger than the normal one (0.018 against 0.0027 at k = 3), but it still respects 1/k², as every law with finite variance must.</li>
+      <li>The uniform law has no tail at all beyond &radic;3 &asymp; 1.73 standard deviations, while Chebyshev still allows 1/3 there.</li>
+      <li>The normal law takes negative values, so Markov is applied to |X|, with E|X| = &radic;(2/&pi;).</li>
+      <li>Chernoff is not always better than Markov. For the exponential law it gives a e<sup>1&minus;a</sup> (best t = 1 &minus; 1/a), which is above the Markov bound 1/a for a &lt; 3.51. It decays exponentially, so it wins for large a. Its strength is in the tails, and it needs E e<sup>tX</sup> &lt; &infin;: the lognormal law has no such t &gt; 0, so the chart shows no Chernoff curve for it.</li>
+    </ul>
+  </section>
+
+  <!-- ============================================================ 09 -->
+  <section class="card">
+    <h2><span class="num">09</span>Implementation and checks</h2>
+    <p>
+      <strong>Part 1.</strong> All processes are generated by the same loop, with the seeded generator of HW7&ndash;HW9,
+      Box&ndash;Muller for normal values, and inversion of the CDF for the Poisson counts. With 30 different seeds, the
+      mean of the simulated E S(5) was 149.11 for Gaussian noise, 148.97 for Poisson noise and 149.21 for the random
+      walk, against 149.18 in theory. Over 100 seeds, the variance of W(5) had mean 5.006 for Gaussian noise and
+      4.983 for the walk, against 5. The spread between seeds was 0.165 and 0.150, close to the 0.158 expected for 2000
+      paths. A single run can therefore be a few percent off; for example, the Poisson noise with seed 10 gives 4.65.
+    </p>
+    <p>
+      <strong>Part 2.</strong> The exact distance is computed from the reduction to the total s, with log1p to avoid
+      cancellation when n is large. A Python script recomputes it in 60-digit decimal arithmetic, summing over the
+      whole grid (x<sub>1</sub>, x<sub>2</sub>) without using the reduction. For n = 20, 50, 100 and 1000 it agrees with
+      the page to all printed digits (for example 0.1030360074 for n = 20). It also confirms that the distance
+      equals that between the binomial and the Poisson law.
+    </p>
+    <p>
+      <strong>Part 3.</strong> Normal tails use the HW5 method, Poisson tails are exact sums, and the Chernoff bound is
+      minimised over a fine grid of t. For Poisson(4) and a = 10, the grid result 0.042303 agrees with the closed form
+      e<sup>&minus;&lambda;</sup>(e&lambda;/a)<sup>a</sup>. The tail values quoted in the text were checked in Python
+      with <code>math.erfc</code> and exact sums.
+    </p>
+  </section>
+
+</main>
+
+<footer>Auda Kais &mdash; 1843634 &mdash; Statistics, HMWK10</footer>
+
+</div>
+
+<div class="tooltip" id="tooltip"></div>
+
+<script src="chart.js"></script>
+<script src="common.js"></script>
+<script src="sde.js"></script>
+<script src="multinomial.js"></script>
+<script src="bounds.js"></script>
+<script src="main.js"></script>
+</body>
+</html>
